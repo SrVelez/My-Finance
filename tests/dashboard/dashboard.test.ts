@@ -3,7 +3,9 @@ import { buildDashboard } from "@/lib/dashboard";
 import { buildCategorias, categoriasFrase } from "@/lib/dashboard/categorias";
 import { buildMetas } from "@/lib/dashboard/metas";
 import { buildRecebimentos } from "@/lib/dashboard/recebimentos";
-import { buildRitmo } from "@/lib/dashboard/ritmo";
+import { buildGanhos } from "@/lib/dashboard/ganhos";
+import { intervaloDo } from "@/lib/dashboard/periodo";
+import { buildRendaFixas } from "@/lib/dashboard/rendaFixas";
 import type { DashGoal } from "@/lib/dashboard/types";
 import { euros } from "@/lib/money";
 import { gasto, recebimento, seedTxs } from "./fixtures";
@@ -50,33 +52,78 @@ describe("recebimentos (para onde foi cada recebimento)", () => {
   });
 });
 
-describe("ritmo da semana", () => {
-  // Segunda 5/out. Livre = 500 − 196 − 58 = €246.
-  const semana = [
-    ...recebimento("2026-10-05", euros(500)),
-    gasto("2026-10-05", euros(12), "Mercado"),
-    gasto("2026-10-06", euros(23), "Transporte"),
-    gasto("2026-10-07", euros(17), "Mercado"),
-    gasto("2026-10-08", euros(26), "Comer fora"),
+describe("ganhos", () => {
+  // Quinta 8/out/2026; semana de seg 5/out a dom 11/out. O mês começa antes da semana.
+  const hoje = "2026-10-08";
+  const entradas = [
+    ...recebimento("2026-09-29", euros(300)), // mês anterior: fora do mês de hoje
+    ...recebimento("2026-10-01", euros(400)), // neste mês, semana passada
+    ...recebimento("2026-10-05", euros(500)), // nesta semana
+    ...recebimento("2026-10-07", euros(100)), // nesta semana
+    gasto("2026-10-06", euros(30), "Mercado"), // gasto não é ganho
   ];
+  const intervalo = (periodo: "semana" | "mes" | "3meses") => intervaloDo(periodo, hoje, SEGUNDA);
 
-  it("3. acumulado €12/€35/€52/€78, ideal do 4º dia €141, abaixo do ritmo", () => {
-    const r = buildRitmo(semana, "2026-10-05", "2026-10-08");
-    expect(r.livreCents).toBe(euros(246));
-    expect(r.dias.slice(0, 4).map((d) => d.gastoAcumuladoCents)).toEqual([1200, 3500, 5200, 7800]);
-    expect(r.dias[3].idealCents).toBe(euros(141));
-    expect(r.dias[4].gastoAcumuladoCents).toBeNull(); // dias futuros ficam vazios
-    expect(r.frase).toBe("Você gastou €78 de €246. Está abaixo do ritmo.");
+  it("6. semana €600 e mês €1000; o mês anterior e os gastos ficam de fora", () => {
+    const g = buildGanhos(entradas, "semana", hoje, SEGUNDA, intervalo("semana"));
+    expect(g.semanaCents).toBe(euros(600));
+    expect(g.mesCents).toBe(euros(1000));
   });
 
-  it("acima do ritmo sugere quanto dá para gastar por dia", () => {
-    const r = buildRitmo([...recebimento("2026-10-05", euros(500)), gasto("2026-10-05", euros(100), "Mercado")], "2026-10-05", "2026-10-05");
-    expect(r.frase).toBe("Você está €65 acima do ritmo. Para fechar a semana, dá para gastar €24 por dia.");
+  it("na aba Semana há uma barra por dia, de segunda a domingo", () => {
+    const g = buildGanhos(entradas, "semana", hoje, SEGUNDA, intervalo("semana"));
+    expect(g.porDia).toBe(true);
+    expect(g.barras).toHaveLength(7);
+    expect(g.barras.map((b) => b.cents)).toEqual([euros(500), 0, euros(100), 0, 0, 0, 0]);
   });
 
-  it("estourou o livre", () => {
-    const r = buildRitmo([...recebimento("2026-10-05", euros(500)), gasto("2026-10-05", euros(260), "Mercado")], "2026-10-05", "2026-10-05");
-    expect(r.frase).toBe("Você passou €14 do livre da semana.");
+  it("nas abas Mês e 3 meses há uma barra por semana", () => {
+    const mes = buildGanhos(entradas, "mes", hoje, SEGUNDA, intervalo("mes"));
+    expect(mes.porDia).toBe(false);
+    expect(mes.barras).toHaveLength(4);
+    expect(mes.barras.at(-1)?.cents).toBe(euros(600)); // a semana de hoje
+    expect(mes.barras.at(-2)?.cents).toBe(euros(700)); // a semana passada: 29/set + 1/out
+    expect(buildGanhos(entradas, "3meses", hoje, SEGUNDA, intervalo("3meses")).barras).toHaveLength(13);
+  });
+
+  it("os totais não mudam com a aba escolhida", () => {
+    const [a, b] = (["semana", "3meses"] as const).map((p) => buildGanhos(entradas, p, hoje, SEGUNDA, intervalo(p)));
+    expect([a.semanaCents, a.mesCents]).toEqual([b.semanaCents, b.mesCents]);
+  });
+
+  it("o dashboard soma as contas fixas mensais e mostra a fatia da renda", () => {
+    const d = buildDashboard({
+      periodo: "semana",
+      today: hoje,
+      weekStartDay: SEGUNDA,
+      weeklyLivingCents: euros(120),
+      txs: entradas,
+      goals: [],
+      bills: [
+        { monthlyCents: euros(200), targetCents: euros(200), savedCents: 0, receiptsLeft: 2 },
+        { monthlyCents: euros(50), targetCents: euros(50), savedCents: 0, receiptsLeft: 2 },
+      ],
+    });
+    expect(d.rendaFixas).toMatchObject({ rendaMesCents: euros(1000), fixasCents: euros(250), sobraCents: euros(750), fixasPct: 25, sobraPct: 75 });
+    expect(d.rendaFixas.frase).toBe("25% do que entrou neste mês vai para contas fixas. Sobram €750 (75%) para gastar ou colocar nas metas.");
+  });
+});
+
+describe("renda e contas fixas (frases)", () => {
+  it("sem recebimento no mês", () => {
+    expect(buildRendaFixas(0, euros(250)).frase).toBe("Nenhum recebimento neste mês ainda. Suas contas fixas somam €250 por mês.");
+    expect(buildRendaFixas(0, 0).frase).toBe("Ainda não há recebimentos neste mês nem contas fixas.");
+  });
+
+  it("sem contas fixas, tudo está livre", () => {
+    const r = buildRendaFixas(euros(800), 0);
+    expect(r).toMatchObject({ fixasPct: 0, sobraPct: 100, sobraCents: euros(800) });
+  });
+
+  it("contas fixas maiores que a renda: nada sobra e a barra não passa de 100%", () => {
+    const r = buildRendaFixas(euros(200), euros(250));
+    expect(r).toMatchObject({ sobraCents: 0, sobraPct: 0, fixasPct: 125 });
+    expect(r.frase).toBe("As contas fixas (€250) já passam do que entrou neste mês (€200).");
   });
 });
 

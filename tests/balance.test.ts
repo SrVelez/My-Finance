@@ -16,7 +16,7 @@ import {
 } from "@/lib/engine";
 import { euros, formatEUR } from "@/lib/money";
 import { bill, goal, zeroState } from "./engine/fixtures";
-import { recebimento, seedTxs } from "./dashboard/fixtures";
+import { seedTxs } from "./dashboard/fixtures";
 
 const TODAY = "2026-11-10"; // terça-feira
 
@@ -141,12 +141,10 @@ describe("dashboard", () => {
     expect(com.recebimentos).toEqual(sem.recebimentos);
   });
 
-  it("o ritmo da semana enxerga o ajuste que devolve ao livre", () => {
-    const semana = recebimento("2026-10-20", euros(500));
-    const devolve = { id: "d", type: "adjustment", amountCents: -euros(50), category: null, date: "2026-10-21", groupId: null, shortfallCents: null, note: null, affectsWeeklyFree: true };
-    const sem = buildDashboard({ ...base, periodo: "semana", today: "2026-10-22", txs: semana });
-    const com = buildDashboard({ ...base, periodo: "semana", today: "2026-10-22", txs: [...semana, devolve] });
-    expect(com.ritmoSemana?.livreCents).toBe((sem.ritmoSemana?.livreCents ?? 0) + euros(50));
+  it("saldo inicial e ajuste não entram nos ganhos", () => {
+    const sem = buildDashboard({ ...base, txs: seedTxs() });
+    const com = buildDashboard({ ...base, txs: [...seedTxs(), ...extras] });
+    expect(com.ganhos).toEqual(sem.ganhos);
   });
 
   it("11. meta com saldo inicial de €200/€600: o esperado começa em 33%, não em 0%", () => {

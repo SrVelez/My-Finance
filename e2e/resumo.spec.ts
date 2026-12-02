@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { quickOnboarding, signIn, tid, typeAmount } from "./helpers";
 
-test("registrar gasto → o ritmo da semana no Resumo atualiza", async ({ page }) => {
+test("Resumo: ganhos da semana e do mês, e renda contra contas fixas", async ({ page }) => {
   // Cada teste é uma pessoa nova, sem dados.
   await signIn(page);
   await quickOnboarding(page);
@@ -17,18 +17,12 @@ test("registrar gasto → o ritmo da semana no Resumo atualiza", async ({ page }
   await page.getByRole("link", { name: "Resumo" }).click();
   await expect(page).toHaveURL("/resumo");
   await expect(page.getByRole("heading", { name: "Resumo" })).toBeVisible();
-  await expect(tid(page, "ritmo-frase")).toContainText("Você gastou €0 de");
-
-  // Gastei €23,50
-  await page.getByRole("link", { name: "Início" }).click();
-  await page.getByRole("link", { name: "− Gastei" }).click();
-  await typeAmount(page, "23,50");
-  await page.getByRole("button", { name: "Registrar gasto" }).click();
-  await expect(page).toHaveURL("/");
-
-  // De volta ao Resumo, o ritmo já mostra o gasto
-  await page.getByRole("link", { name: "Resumo" }).click();
-  await expect(tid(page, "ritmo-frase")).toContainText("Você gastou €23,50 de");
+  await expect(tid(page, "ganhos-semana")).toHaveText("€2.000");
+  await expect(tid(page, "ganhos-mes")).toHaveText("€2.000");
+  // Sem o gráfico de ritmo; no lugar, ganhos e a fatia das contas fixas
+  await expect(page.getByRole("heading", { name: "Ritmo da semana" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Renda e contas fixas" })).toBeVisible();
+  await expect(tid(page, "renda-frase")).toBeVisible();
 
   // Período "Mês" aparece e fica lembrado depois de recarregar
   await page.getByRole("radio", { name: "Mês" }).click();

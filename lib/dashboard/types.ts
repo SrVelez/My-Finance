@@ -20,9 +20,21 @@ export interface Dashboard {
   periodo: Periodo;
   intervalo: { inicio: string; fim: string };
   destaques: { recebidoCents: Cents; guardadoPct: number; semanasApertadas: number; semanasTotais: number };
-  ritmoSemana?: {
-    dias: { data: string; gastoAcumuladoCents: Cents | null; idealCents: Cents }[];
-    livreCents: Cents;
+  /** Quanto entrou: totais da semana e do mês de hoje + barras do período escolhido. */
+  ganhos: {
+    semanaCents: Cents;
+    mesCents: Cents;
+    /** true = uma barra por dia (aba Semana); false = uma por semana. */
+    porDia: boolean;
+    barras: { rotulo: string; cents: Cents }[];
+  };
+  /** Renda do mês (até hoje) contra as contas fixas mensais. */
+  rendaFixas: {
+    rendaMesCents: Cents;
+    fixasCents: Cents;
+    sobraCents: Cents;
+    fixasPct: number;
+    sobraPct: number;
     frase: string;
   };
   recebimentos?: {
@@ -92,6 +104,8 @@ export interface DashGoal {
 }
 
 export interface DashBill {
+  /** Valor mensal da conta fixa. */
+  monthlyCents: Cents;
   /** Quanto falta guardar para o próximo vencimento: alvo e já guardado. */
   targetCents: Cents;
   savedCents: Cents;

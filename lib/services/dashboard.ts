@@ -21,7 +21,10 @@ export async function getDashboard(userId: string, periodo: Periodo, today: ISOD
 /** Lê só os dados de `user` (toda consulta filtra por `userId`) e agrega. */
 export async function getDashboardFor(user: DashboardUser, periodo: Periodo, today: ISODate): Promise<Dashboard> {
   const intervalo = intervaloDo(periodo, today, user.weekStartDay);
-  const desde = intervaloAnterior(intervalo, periodo).inicio;
+  // O mês de hoje pode começar antes do período anterior: busca desde o mais antigo dos dois.
+  const inicioDoMes = `${today.slice(0, 7)}-01`;
+  const desdeAnterior = intervaloAnterior(intervalo, periodo).inicio;
+  const desde = inicioDoMes < desdeAnterior ? inicioDoMes : desdeAnterior;
 
   const [txs, recebimentosTotais, goals, bills, goalBase] = await Promise.all([
     db.transaction.findMany({
@@ -74,6 +77,7 @@ export async function getDashboardFor(user: DashboardUser, periodo: Periodo, tod
     const settled = settleBill(toBillState(row), today);
     const overdue = !!settled.unpaidDue;
     return {
+      monthlyCents: row.amountCents,
       targetCents: overdue ? openDueAmount(settled) : row.amountCents,
       savedCents: overdue ? settled.consumedCents : settled.savedCents,
       receiptsLeft: weeklyReceiptsUntil(today, nextDue(settled, today)),

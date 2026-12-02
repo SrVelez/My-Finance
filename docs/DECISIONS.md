@@ -177,3 +177,9 @@ Substitui a regra automática de "considerado pago" das Fases 2/5 (o app deixou 
 - **Quando a data chega:** `settleBill` vê que o vencimento já está fechado, então não consome nada nem volta a perguntar "Você pagou?"; depois da data a conta aparece em "Já venceram" por 14 dias como qualquer pagamento confirmado.
 - **Segurança e repetição:** leitura e gravação na mesma transação, filtradas por `userId`; dois toques seguidos pagam uma vez só (o segundo vê que o valor guardado acabou). Há uma confirmação curta ("Você já pagou X?"), mas não há "desfazer".
 - **Ainda não coberto:** pagar uma parte antes da data (isso segue pelo "Você pagou? → Paguei outro valor" depois do vencimento).
+
+## Resumo: ganhos e renda x contas fixas
+
+- O gráfico "Ritmo da semana" saiu. No lugar: **Ganhos** (totais da semana e do mês de hoje; barras por dia na aba Semana e por semana nas outras) e **Renda e contas fixas** (renda do mês até hoje contra a soma das contas fixas mensais: ''ue vai para contas e quanto sobra para gastar ou guardar).
+- "Mês" aqui é o mês do calendário até hoje, não as 4 semanas da aba. No começo do mês a renda ainda é parcial, então a fatia das contas fixas parece maior; a frase diz "até hoje".
+- Só contam recebimentos (`income`): saldo inicial, ajustes e gastos não entram nos ganhos.

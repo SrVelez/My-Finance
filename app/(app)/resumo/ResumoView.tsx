@@ -5,10 +5,11 @@ import { MIN_RECEBIMENTOS, type Dashboard, type Periodo } from "@/lib/dashboard/
 import { CategoriasCard } from "./CategoriasCard";
 import { CoberturaCard } from "./CoberturaCard";
 import { DestaquesCards } from "./DestaquesCards";
+import { GanhosCard } from "./GanhosCard";
 import { MetasCard } from "./MetasCard";
 import { gravarPeriodo, usePeriodo } from "./periodo";
 import { RecebimentosCard } from "./RecebimentosCard";
-import { RitmoCard } from "./RitmoCard";
+import { RendaFixasCard } from "./RendaFixasCard";
 import { Skeleton } from "./Skeleton";
 
 const OPCOES: { valor: Periodo; rotulo: string }[] = [
@@ -90,7 +91,8 @@ function Conteudo({ d }: { d: Dashboard }) {
   return (
     <>
       <DestaquesCards d={d.destaques} />
-      {d.ritmoSemana && <RitmoCard ritmo={d.ritmoSemana} />}
+      <GanhosCard g={d.ganhos} />
+      <RendaFixasCard r={d.rendaFixas} />
       {d.recebimentos && (
         <section aria-labelledby="t-recebimentos" className="space-y-2">
           <h2 id="t-recebimentos" className="font-bold">Para onde foi cada recebimento</h2>
