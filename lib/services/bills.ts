@@ -9,6 +9,7 @@ import {
   openDueAmount,
   paidRecently,
   payBill,
+  payBillEarly,
   settleBill,
   weeklyReceiptsUntil,
   type BillOpeningInput,
@@ -213,6 +214,36 @@ export async function confirmBillPayment(userId: string, id: string, paidCents: 
     }
   });
   return ok();
+}
+
+/**
+ * "Já paguei" antes do vencimento: com o valor da conta todo guardado, fecha o próximo vencimento
+ * como pago sem esperar a data. Lê e grava na mesma transação (dois toques não pagam duas vezes).
+ */
+export async function payBillAhead(userId: string, id: string, today: ISODate): Promise<ActionResult> {
+  return db.$transaction(async (tx): Promise<ActionResult> => {
+    const row = await tx.bill.findFirst({ where: { id, userId, ...active } });
+    if (!row) return fail("Conta não encontrada.");
+
+    const settled = settleBill(toBillState(row), today);
+    if (openDue(settled)) return fail("Responda primeiro o \"Você pagou?\" do vencimento anterior.");
+    const payment = payBillEarly(settled, today);
+    if (!payment) return fail("Esta conta ainda não está com o valor todo guardado.");
+
+    await tx.bill.updateMany({ where: { id, userId }, data: billCycleData(payment.bill) });
+    await tx.transaction.create({
+      data: {
+        userId,
+        type: "bill_payment",
+        amountCents: payment.paidCents,
+        date: toDbDate(today),
+        billId: id,
+        note: row.name,
+        category: "conta",
+      },
+    });
+    return ok();
+  });
 }
 
 /** Guardar (do livre da semana) ou retirar (de volta ao livre) um valor da conta. */

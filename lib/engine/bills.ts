@@ -98,6 +98,31 @@ export function payBill(bill: EngineBill, paidCents?: Cents): Payment | null {
   return { bill: next, paidCents: paid, fromFreeCents: fromFree, dueDate: due };
 }
 
+/**
+ * "Já paguei" ANTES do vencimento: vale quando o valor da conta já está todo guardado e não há
+ * vencimento esperando resposta. O guardado vira o pagamento do próximo vencimento (que fica como
+ * pago, sem esperar a data) e o que sobrar segue para o ciclo seguinte. Nada sai do livre.
+ * `bill` deve vir de `settleBill`. Devolve `null` se ainda não dá para dizer que pagou.
+ */
+export function payBillEarly(bill: EngineBill, today: ISODate): Payment | null {
+  if (openDue(bill) || bill.savedCents < bill.amountCents) return null;
+  const due = nextDue(bill, today);
+  return {
+    bill: {
+      ...bill,
+      paidThrough: due,
+      confirmedThrough: due,
+      savedCents: bill.savedCents - bill.amountCents,
+      consumedCents: 0,
+      unpaidDue: null,
+      unpaidCents: 0,
+    },
+    paidCents: bill.amountCents,
+    fromFreeCents: 0,
+    dueDate: due,
+  };
+}
+
 export interface BillPlan {
   amountCents: Cents;
   reason: string;

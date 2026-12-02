@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ConfirmPayment } from "@/components/ConfirmPayment";
+import { PayBillAhead } from "@/components/PayBillAhead";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { dueSoonLabel } from "@/lib/dueLabel";
 import { formatDateChip, weekdayShort } from "@/lib/engine";
@@ -101,6 +102,12 @@ async function Contas() {
                     </span>
                   )}
                 </Link>
+                {/* Valor todo guardado: dá para dizer que pagou sem esperar a data. */}
+                {b.covered && !b.open && (
+                  <div className="mt-2">
+                    <PayBillAhead billId={b.id} name={b.name} amountCents={b.amountCents} due={b.due} />
+                  </div>
+                )}
               </li>
             );
           })}

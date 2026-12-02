@@ -6,6 +6,7 @@ import {
   createBillFor,
   deleteBill,
   confirmBillPayment,
+  payBillAhead,
   updateBill,
   type BillInput,
 } from "@/lib/services/bills";
@@ -65,6 +66,22 @@ export async function confirmPaymentAction(id: string, paidCents: number | null)
   const { userId } = await requireUser();
   try {
     const result = await confirmBillPayment(userId, id, paidCents, await serverToday());
+    if (result.ok) refresh();
+    return result;
+  } catch {
+    return fail("Não foi possível confirmar. Tente de novo.");
+  }
+}
+
+/**
+ * "Já paguei" antes do vencimento: só vale com o valor da conta todo guardado. Fecha o próximo
+ * vencimento como pago, sem esperar a data. Falhas de regra voltam como valor.
+ */
+export async function payBillAheadAction(id: string): Promise<ActionResult> {
+  if (typeof id !== "string") return fail("Pedido inválido.");
+  const { userId } = await requireUser();
+  try {
+    const result = await payBillAhead(userId, id, await serverToday());
     if (result.ok) refresh();
     return result;
   } catch {

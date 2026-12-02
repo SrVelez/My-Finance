@@ -6,6 +6,7 @@ import { ConfirmPayment } from "@/components/ConfirmPayment";
 import { FlowHeader } from "@/components/FlowHeader";
 import { HistoryList } from "@/components/HistoryList";
 import { MoveMoney } from "@/components/MoveMoney";
+import { PayBillAhead } from "@/components/PayBillAhead";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { dueSoonLabel } from "@/lib/dueLabel";
 import { formatDateChip, weekdayShort } from "@/lib/engine";
@@ -78,6 +79,10 @@ async function Conta({ params }: { params: PageProps<"/contas/[id]">["params"] }
             </p>
           )}
         </section>
+
+        {bill.covered && !bill.open && (
+          <PayBillAhead billId={bill.id} name={bill.name} amountCents={bill.amountCents} due={bill.due} />
+        )}
 
         <MoveMoney kind="bill" id={bill.id} canIn={!bill.covered} canOut={bill.savedCents > 0} />
         <AdjustBalance
