@@ -183,3 +183,10 @@ Substitui a regra automática de "considerado pago" das Fases 2/5 (o app deixou 
 - O gráfico "Ritmo da semana" saiu. No lugar: **Ganhos** (totais da semana e do mês de hoje; barras por dia na aba Semana e por semana nas outras) e **Renda e contas fixas** (renda do mês até hoje contra a soma das contas fixas mensais: ''ue vai para contas e quanto sobra para gastar ou guardar).
 - "Mês" aqui é o mês do calendário até hoje, não as 4 semanas da aba. No começo do mês a renda ainda é parcial, então a fatia das contas fixas parece maior; a frase diz "até hoje".
 - Só contam recebimentos (`income`): saldo inicial, ajustes e gastos não entram nos ganhos.
+
+## Ajustar o "livre para gastar"
+
+- Na Início, o botão **Ajustar** do cartão abre uma folha onde a pessoa digita quanto deveria constar de livre. O app grava a diferença como um `adjustment` (motivo `free_set`, sem conta nem meta, `affectsWeeklyFree`), nunca edita o livre direto: ele continua calculado das transações.
+- O sinal segue `weekTxsOf`: aumentar o livre grava valor negativo (vira "retirada"), diminuir grava positivo (vira "guardar"). O ajuste não é gasto nem recebimento.
+- Aparece no Extrato ("Livre da semana ajustado") e pode ser desfeito (basta marcar `undoneAt`; não há saldo a restaurar). Não mexe em contas nem metas.
+- Correção junto: salvar os Ajustes não envia mais o nome, que só se edita em Conta (antes o "Salvar" podia apagar um nome recém-salvo).

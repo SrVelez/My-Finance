@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import {
   billHolding,
   checkAdjustment,
+  checkFreeAdjustment,
+  FREE_ADJUST_REASON,
   isAdjustReason,
   settleBill,
   type AdjustReason,
@@ -113,6 +115,32 @@ export async function adjustBalanceFor(
   });
 }
 
+/**
+ * Corrige o "livre para gastar" da semana para o valor informado. Vira um `adjustment` sem conta
+ * nem meta (o livre é calculado a partir das transações, nunca editado direto) e pode ser desfeito.
+ */
+export async function adjustFreeFor(user: BalanceUser, newFreeCents: Cents, today: ISODate): Promise<AdjustResult> {
+  return db.$transaction(async (tx): Promise<AdjustResult> => {
+    // O livre é lido na mesma transação em que o ajuste é gravado.
+    const week = await weekStats(user.id, today, user.weekStartDay, tx);
+    const check = checkFreeAdjustment(week.freeLeftCents, newFreeCents);
+    if (!check.ok) return check;
+    const row = await tx.transaction.create({
+      data: {
+        userId: user.id,
+        type: "adjustment",
+        amountCents: check.amountCents,
+        reason: FREE_ADJUST_REASON,
+        affectsWeeklyFree: true,
+        date: toDbDate(today),
+        note: "Livre da semana",
+        balanceAfterCents: newFreeCents,
+      },
+    });
+    return { ok: true, adjustmentId: row.id };
+  });
+}
+
 /** Erro interno para desfazer um lote inteiro ou nada. */
 class UndoError extends Error {}
 
@@ -121,6 +149,12 @@ async function undoInTx(tx: Tx, userId: string, adjustmentId: string, today: ISO
   const adj = await tx.transaction.findFirst({ where: { id: adjustmentId, userId, type: "adjustment" } });
   if (!adj) throw new UndoError("Ajuste não encontrado.");
   if (adj.undoneAt) throw new UndoError("Este ajuste já foi desfeito.");
+
+  // Ajuste do livre: não há saldo para restaurar; basta marcá-lo como desfeito e o livre volta a ser somado sem ele.
+  if (adj.reason === FREE_ADJUST_REASON) {
+    await tx.transaction.updateMany({ where: { id: adj.id, userId, undoneAt: null }, data: { undoneAt: new Date() } });
+    return;
+  }
 
   const kind: BalanceKind | null = adj.billId ? "bill" : adj.goalId ? "goal" : null;
   const itemId = adj.billId ?? adj.goalId;
@@ -219,6 +253,9 @@ const ref = async (userId: string): Promise<BalanceUser> => {
 
 export async function adjustBalance(userId: string, kind: BalanceKind, id: string, input: { newBalanceCents: Cents; reason: AdjustReason }, today: ISODate) {
   return adjustBalanceFor(await ref(userId), kind, id, input, today);
+}
+export async function adjustFree(userId: string, newFreeCents: Cents, today: ISODate) {
+  return adjustFreeFor(await ref(userId), newFreeCents, today);
 }
 export async function undoAdjustment(userId: string, adjustmentId: string, today: ISODate) {
   return undoAdjustmentFor(await ref(userId), adjustmentId, today);

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { isAdjustReason } from "@/lib/engine";
-import { adjustBalance, resetAllBalances, undoAdjustment, undoBatch, type AdjustResult, type ResetResult } from "@/lib/services/balance";
+import { adjustBalance, adjustFree, resetAllBalances, undoAdjustment, undoBatch, type AdjustResult, type ResetResult } from "@/lib/services/balance";
 import { moveBillMoney } from "@/lib/services/bills";
 import { moveGoalMoney } from "@/lib/services/goals";
 import { fail, type ActionResult } from "@/lib/result";
@@ -47,6 +47,18 @@ export async function adjustBalanceAction(
   const { userId } = await requireUser();
   try {
     const result = await adjustBalance(userId, kind, id, { newBalanceCents: assertCents(newBalanceCents), reason }, await serverToday());
+    if (result.ok) revalidatePath("/", "layout");
+    return result;
+  } catch {
+    return { ok: false, error: "Não foi possível ajustar. Tente de novo." };
+  }
+}
+
+/** Corrige o "livre para gastar" da semana para o valor informado (vira um ajuste que pode ser desfeito). */
+export async function adjustFreeAction(newFreeCents: number): Promise<AdjustResult> {
+  const { userId } = await requireUser();
+  try {
+    const result = await adjustFree(userId, assertCents(newFreeCents), await serverToday());
     if (result.ok) revalidatePath("/", "layout");
     return result;
   } catch {

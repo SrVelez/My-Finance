@@ -2,7 +2,8 @@ import { db } from "@/lib/db";
 import type { Cents } from "@/lib/money";
 
 export interface SettingsInput {
-  name: string;
+  /** Opcional: o nome é editado na seção Conta; salvar os ajustes não deve sobrescrevê-lo. */
+  name?: string;
   weeklyLivingCents: Cents;
   /** 0 = domingo … 6 = sábado. */
   weekStartDay: number;

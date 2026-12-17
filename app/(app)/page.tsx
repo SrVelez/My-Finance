@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AdjustFree } from "@/components/AdjustFree";
 import { ConfirmPayment } from "@/components/ConfirmPayment";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { dueSoonLabel } from "@/lib/dueLabel";
@@ -41,7 +42,10 @@ async function HomeContent() {
         <h1 className="text-sm font-bold">Olá{home.name ? `, ${home.name}` : ""}</h1>
       </header>
 
-      <section className="rounded-card bg-brand p-5 text-white">
+      <section className="relative rounded-card bg-brand p-5 text-white">
+        <div className="absolute top-2 right-3">
+          <AdjustFree freeLeftCents={home.freeLeftCents} />
+        </div>
         <h2 className="text-sm">Livre para gastar esta semana</h2>
         <p className="mt-1 font-display text-6xl leading-none font-extrabold">{formatEUR(home.freeLeftCents)}</p>
         <p className="mt-3 text-xs">

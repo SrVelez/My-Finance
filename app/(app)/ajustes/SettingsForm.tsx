@@ -20,8 +20,7 @@ export function SettingsForm({
   email: string;
   googleEnabled: boolean;
 }) {
-  // O nome se edita em "Conta"; aqui ele só acompanha o salvamento das outras configurações.
-  const name = initial.name;
+  // O nome se edita só em "Conta": salvar aqui não o envia, para não apagar um nome recém-salvo.
   const [weekly, setWeekly] = useState(initial.weeklyLivingCents);
   const [weekStartDay, setWeekStartDay] = useState(initial.weekStartDay);
   const [saved, setSaved] = useState(false);
@@ -65,7 +64,7 @@ export function SettingsForm({
         </label>
         <Button
           disabled={pending}
-          onClick={() => run(() => saveSettingsAction({ name, weeklyLivingCents: weekly, weekStartDay }), () => setSaved(true))}
+          onClick={() => run(() => saveSettingsAction({ weeklyLivingCents: weekly, weekStartDay }), () => setSaved(true))}
         >
           {pending ? "Salvando…" : "Salvar"}
         </Button>

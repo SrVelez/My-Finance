@@ -94,6 +94,28 @@ export function checkAdjustment({ haveCents, newBalanceCents, reason, freeLeftCe
   return { ok: true, deltaCents, affectsWeeklyFree: reason === "from_free" || reason === "return_to_free" };
 }
 
+/**
+ * Motivo do ajuste do próprio "livre para gastar" (não de uma conta ou meta). Fica fora de
+ * `ADJUST_REASONS` de propósito: não vale para saldos de contas e metas.
+ */
+export const FREE_ADJUST_REASON = "free_set";
+
+export type FreeAdjustCheck = { ok: true; deltaCents: Cents; amountCents: Cents } | { ok: false; error: string };
+
+/**
+ * Valida o novo "livre que sobra" da semana. `deltaCents` é quanto o livre muda (novo − atual);
+ * `amountCents` é o valor gravado no ajuste, com o sinal que `weekTxsOf` entende
+ * (positivo tira do livre, negativo devolve).
+ */
+export function checkFreeAdjustment(freeLeftCents: Cents, newFreeCents: Cents): FreeAdjustCheck {
+  if (!Number.isInteger(newFreeCents) || newFreeCents < 0 || newFreeCents > MAX_CENTS) {
+    return { ok: false, error: "Informe um valor válido." };
+  }
+  const deltaCents = newFreeCents - freeLeftCents;
+  if (deltaCents === 0) return { ok: false, error: `O livre já é ${formatEUR(freeLeftCents)}.` };
+  return { ok: true, deltaCents, amountCents: -deltaCents };
+}
+
 /** Como a pessoa começa uma conta: do zero, com uma parte guardada ou já paga neste mês. */
 export type BillOpeningInput = { mode: "none" } | { mode: "partial"; cents: Cents } | { mode: "paid" };
 

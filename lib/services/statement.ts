@@ -38,6 +38,8 @@ export async function getStatement(userId: string, limit = 50): Promise<Statemen
     billName: t.bill?.name ?? null,
     goalName: t.goal?.name ?? null,
     createdAt: t.createdAt.getTime(),
+    reason: t.reason,
+    undone: !!t.undoneAt,
   }));
 
   return buildStatement(rows);

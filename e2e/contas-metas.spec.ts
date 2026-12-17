@@ -36,7 +36,8 @@ test("contas: você pagou?, atraso, vencimento próximo, editar e excluir", asyn
   await page.reload();
 
   // Vencimento próximo: aviso em destaque e quanto ainda cabe até lá
-  await expect(page.getByText(/Vence em 3 dias/)).toBeVisible();
+  // (.first(): uma conta do onboarding rápido também pode vencer em 3 dias, conforme o dia do mês)
+  await expect(page.getByText(/Vence em 3 dias/).first()).toBeVisible();
 
   // O app NÃO assume que foi paga: pergunta "Você pagou?"
   const luz = page.getByRole("group", { name: "Confirmar pagamento de Luz" });

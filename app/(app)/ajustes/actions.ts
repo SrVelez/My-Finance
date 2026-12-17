@@ -16,7 +16,8 @@ export async function saveSettingsAction(input: SettingsInput) {
   if (!Number.isInteger(day) || day < 0 || day > 6) throw new Error("Dia inválido");
   const { userId } = await requireUser();
   await updateSettings(userId, {
-    name: String(input.name ?? "").trim().slice(0, 40),
+    // O nome só é gravado se vier (hoje ele se edita em Conta, não aqui).
+    ...(input.name === undefined ? {} : { name: String(input.name).trim().slice(0, 40) }),
     weeklyLivingCents: assertCents(input.weeklyLivingCents),
     weekStartDay: day,
   });

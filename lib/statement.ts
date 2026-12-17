@@ -1,3 +1,4 @@
+import { FREE_ADJUST_REASON } from "@/lib/engine";
 import { formatEUR, type Cents } from "@/lib/money";
 
 /** Linha mínima de transação que o extrato precisa (independe do Prisma). */
@@ -16,6 +17,9 @@ export interface StatementRow {
   billName: string | null;
   goalName: string | null;
   createdAt: number;
+  /** `adjustment`: motivo (`free_set` = ajuste do livre da semana) e se foi desfeito. */
+  reason?: string | null;
+  undone?: boolean;
 }
 
 /** Uma linha de "para onde foi o dinheiro" dentro de um recebimento. */
@@ -92,6 +96,20 @@ export function buildStatement(rows: StatementRow[]): StatementEntry[] {
         lines.push({ kind: "free", label: "Livre para gastar", detail: "Dia a dia + folga da semana", amountCents: r.amountCents - saved + withdrawn });
       }
       entries.push({ sortKey: key, entry: { kind: "income", id: r.id, date: r.date, amountCents: r.amountCents, lines } });
+    } else if (r.type === "adjustment" && r.reason === FREE_ADJUST_REASON && !r.undone) {
+      // Livre corrigido à mão: negativo devolve ao livre (+), positivo tira (−).
+      entries.push({
+        sortKey: key,
+        entry: {
+          kind: "movement",
+          id: r.id,
+          date: r.date,
+          amountCents: Math.abs(r.amountCents),
+          label: "Livre da semana ajustado",
+          detail: r.amountCents < 0 ? "Você aumentou o livre" : "Você reduziu o livre",
+          sign: r.amountCents < 0 ? 1 : -1,
+        },
+      });
     } else if ((r.type === "allocation" || r.type === "withdrawal") && !r.groupId) {
       const withdrawal = r.type === "withdrawal";
       entries.push({
